@@ -522,7 +522,7 @@ function CVECalculator(){
     var id=cveId.trim().toUpperCase();
     if(!id.match(/^CVE-\d{4}-\d+$/))return;
     sLoading(1);sCveInfo('');
-    fetch('https://services.nvd.nist.gov/rest/json/cves/2.0?cveId='+id+'&noRejected=true')
+    fetch('https://services.nvd.nist.gov/rest/json/cves/2.0?cveId='+id+'&noRejected')
       .then(function(res){if(!res.ok)throw new Error('HTTP '+res.status);return res.json()})
       .then(function(d){
         var c=d.vulnerabilities&&d.vulnerabilities[0]&&d.vulnerabilities[0].cve;
