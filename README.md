@@ -2,7 +2,7 @@
   <img src="https://img.shields.io/badge/SOC%20Guide-v2.2-26c6da?style=flat-square" alt="version"/>
   <img src="https://img.shields.io/badge/estado-en%20desarrollo-yellow?style=flat-square" alt="estado"/>
   <img src="https://img.shields.io/badge/licencia-MIT-blue?style=flat-square" alt="license"/>
-  <img src="https://img.shields.io/badge/dise%C3%B1o-terminal-0a0e14?style=flat-square" alt="terminal"/>
+  <img src="https://img.shields.io/badge/tema-claro%20%2F%20oscuro-22d8ea?style=flat-square" alt="tema claro y oscuro"/>
   <img src="https://img.shields.io/badge/buscar-s%C3%AD-66bb6a?style=flat-square" alt="search"/>
   <img src="https://img.shields.io/badge/stack-React%2018-42a5f5?style=flat-square" alt="react"/>
   <img src="https://img.shields.io/badge/herramientas-2-ffa726?style=flat-square" alt="tools"/>
@@ -21,7 +21,7 @@
 
 <h1 align="center">N3KØP · SOC Guide</h1>
 <p align="center"><sub><b>CYBERSECURITY</b></sub></p>
-<p align="center"><b>Guía de referencia para SOC Analytics</b> — estilo terminal oscuro, filtrable, con búsqueda en tiempo real.</p>
+<p align="center"><b>Guía de referencia para SOC Analytics</b> — interfaz moderna con tema claro y oscuro, índice lateral y búsqueda en tiempo real.</p>
 <p align="center"><a href="https://soc-guide.onrender.com" target="_blank"><code>🔗 soc-guide.onrender.com</code></a></p>
 
 <p align="center">
@@ -29,12 +29,25 @@
   <a href="#-secciones">Secciones</a> •
   <a href="#-stack">Stack</a> •
   <a href="#-cómo-usarla">Cómo usarla</a> •
-  <a href="#-capturas">Capturas</a>
+  <a href="#-capturas">Capturas</a> •
+  <a href="#-estructura">Estructura</a>
 </p>
 
 <br>
 
 ---
+
+<br>
+
+## 📸 Capturas
+
+<p align="center">
+  <img src="docs/screenshot-dark.png" alt="Tema oscuro: queries KQL, SPL y ESQL" width="49%"/>
+  <img src="docs/screenshot-light.png" alt="Tema claro: calculadora CVSS" width="49%"/>
+</p>
+<p align="center">
+  <img src="docs/screenshot-mobile.png" alt="Vista mobile" width="26%"/>
+</p>
 
 <br>
 
@@ -49,17 +62,19 @@
 | ☁️ **Cloud & Entra ID Monitoring** | MFA bombing, consent grants, device code phishing con queries KQL |
 | 📧 **Email Forensics** | Análisis de cabeceras, SPF/DKIM/DMARC, detección de phishing paso a paso |
 | 📝 **Sigma Rules** | Escribí detecciones portables y traducilas a KQL / SPL / ESQL |
-| 🎨 **Diseño terminal oscuro mejorado** | Paleta #0a0e14, acentos cyan/orange, glassmorphism, tipografía ampliada |
+| 🌗 **Tema claro y oscuro** | Respeta el tema del sistema, con botón para cambiarlo y recuerda tu elección. Contraste revisado en ambos |
+| 🧭 **Índice lateral y secciones colapsables** | Menú fijo agrupado por tema que marca la sección que estás leyendo. Cada sección se abre y se cierra; los links con `#sección` abren directo en ella |
+| ⌨️ **Atajos de teclado** | `/` o `Ctrl/⌘ + K` para buscar sin tocar el mouse |
+| 🎨 **Diseño moderno y legible** | Tarjetas redondeadas, tipografía Inter + JetBrains Mono, tablas y bloques de código pensados para leer rápido |
 | 🔍 **Búsqueda en tiempo real** | Filtra secciones por contenido (títulos, tablas, comandos, todo) |
 | 🏷️ **Filtros por categoría** | ALL · TRIAGE · WINDOWS · LINUX · NETWORK · PLAYBOOKS · MITRE · TOOLS · CLOUD · EMAIL |
-| 🖼️ **Hero con imagen de fondo** | Foto SOC con overlay oscuro + escudo SVG animado |
 | 📎 **Referencias externas** | Links directos a documentación oficial (Microsoft, MITRE, CISA, Volatility, SigmaHQ, etc.) al buscar |
 | 🌐 **Google Search integrado** | Botón "G" en el buscador para ampliar la consulta en Google |
 | 📋 **Copy con un clic** | Botón ⎘ copiar en todos los bloques de código |
 | 📊 **Matriz MITRE ATT&CK** | Técnicas navegables + tabla de tácticas rápidas con EventIDs |
 | 🔲 **Toolbox expandible** | Tarjetas de herramientas clickeables con expand/contraer para ver info completa |
-| ⚡ **Sin build ni dependencias** | React 18 vía CDN, todo en un HTML |
-| 📱 **Responsive** | Diseño adaptado a desktop y mobile |
+| ⚡ **Sin build ni dependencias** | React 18.3.1 vía CDN, todo en un HTML |
+| 📱 **Responsive** | Header compacto y buscador a ancho completo en mobile |
 
 <br>
 
@@ -100,7 +115,7 @@ Las **24 secciones** cubren el espectro completo de SOC Analytics:
 
 ```
 ┌───────────────────────────────────────┐
-│  UI    │  React 18 (sin bundler)      │
+│  UI    │  React 18.3.1 (sin bundler)  │
 │  Datos │  JSON → data/sections.json   │
 │  Busc. │  Tiempo real (JS puro)       │
 │  Calc. │  CVSS v3.1 + NVD API (REST)  │
@@ -108,6 +123,7 @@ Las **24 secciones** cubren el espectro completo de SOC Analytics:
 │  Ext.  │  Links curados + Google       │
 │  Deploy│  Render (auto-deploy)         │
 │  Fonts │  Inter + JetBrains Mono       │
+│  Tema  │  CSS variables, claro/oscuro  │
 └───────────────────────────────────────┘
 ```
 
@@ -141,6 +157,9 @@ El `render.yaml` ya está configurado — fork, conectás a Render como static s
 ```
 soc-guide/
 ├── index.html              # App React 18 completa (sin bundler + herramientas interactivas)
+├── favicon.svg             # Ícono N3KØP
+├── brand/                  # Logo N3KØP en SVG (fondo oscuro y claro)
+├── docs/                   # Capturas para el README
 ├── assets/                 # Mapas mentales de threat hunting (SBousseaden)
 ├── data/
 │   └── sections.json       # Contenido estructurado de 24 secciones
@@ -207,5 +226,5 @@ MIT — podés usarlo, modificarlo y compartirlo libremente.
 ---
 
 <p align="center">
-  <sub>Hecho con ⎔ mientras estudiaba SOC Analytics.</sub>
+  <sub>Hecho con ⎔ por <b>N3KØP Cybersecurity</b> mientras estudiaba SOC Analytics.</sub>
 </p>
