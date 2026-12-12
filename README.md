@@ -12,7 +12,15 @@
 
 <br>
 
-<h1 align="center"><code>⎔ SOC Guide</code></h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/n3kop-mark.svg">
+    <img src="brand/n3kop-mark-light.svg" width="84" alt="N3KØP Cybersecurity">
+  </picture>
+</p>
+
+<h1 align="center">N3KØP · SOC Guide</h1>
+<p align="center"><sub><b>CYBERSECURITY</b></sub></p>
 <p align="center"><b>Guía de referencia para SOC Analytics</b> — estilo terminal oscuro, filtrable, con búsqueda en tiempo real.</p>
 <p align="center"><a href="https://soc-guide.onrender.com" target="_blank"><code>🔗 soc-guide.onrender.com</code></a></p>
 
