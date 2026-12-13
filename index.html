@@ -352,6 +352,55 @@
     .topbar .f-search{margin-left:0}
     .section-hdr{padding:14px 16px}
   }
+
+  /* ===== INTEGRACIONES ===== */
+  .code-hdr .hdr-link{background:none;border:none;color:var(--cyan);cursor:pointer;font-family:var(--mono);font-size:.75rem;padding:2px 6px;border-radius:4px}
+  .code-hdr .hdr-link:hover{background:rgba(var(--acc),.12)}
+  .code-body.chunks{padding:6px 18px 10px}
+  .qchunk{position:relative;padding:10px 0}
+  .qchunk + .qchunk{border-top:1px dashed var(--bd)}
+  .qchunk code{display:block;font-family:var(--mono);font-size:.85rem;line-height:1.7;color:var(--text);white-space:pre;overflow-x:auto}
+  .qactions{position:absolute;top:6px;right:0;display:flex;gap:6px;opacity:0;transition:opacity .12s;background:var(--code-bg);padding-left:8px}
+  .qchunk:hover .qactions,.qchunk:focus-within .qactions{opacity:1}
+  @media(hover:none){.qactions{opacity:.9;position:static;justify-content:flex-end;padding:0 0 6px}}
+  .qbtn{font-family:var(--mono);font-size:.72rem;padding:3px 10px;border-radius:6px;border:1px solid var(--bd);background:var(--bg3);color:var(--text2);cursor:pointer;text-decoration:none;white-space:nowrap;line-height:1.5}
+  .qbtn:hover{color:var(--text);border-color:rgba(var(--ov),.3)}
+  .qbtn-go{color:var(--cyan);border-color:rgba(var(--acc),.4)}
+
+  .modal-ov{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px 16px;overflow-y:auto;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  .modal{width:100%;max-width:560px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r-lg);box-shadow:0 24px 60px -12px rgba(0,0,0,.6)}
+  .modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--bd)}
+  .modal-hdr h2{font-size:1.1rem;font-weight:600}
+  .modal-body{padding:18px 20px}
+  .modal-ftr{display:flex;align-items:center;gap:8px;padding:14px 20px;border-top:1px solid var(--bd)}
+  .int-note{font-size:.88rem;color:var(--text2);line-height:1.6;margin-bottom:6px}
+  .int-grp{font-size:.72rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text2);margin:18px 0 8px}
+  .int-field{display:block;margin-bottom:12px}
+  .int-lbl{display:block;font-size:.82rem;font-weight:500;color:var(--text);margin-bottom:6px}
+  .int-hint{display:block;font-size:.76rem;color:var(--text2);margin-top:4px}
+  .int-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 6px}
+  .int-ok{font-size:.85rem;color:var(--green);line-height:1.5}
+  .int-err{font-size:.85rem;color:var(--red);margin:10px 0;line-height:1.5}
+  .int-banner{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;margin-bottom:16px;border:1px solid rgba(var(--acc),.3);background:rgba(var(--acc),.07);border-radius:12px;font-size:.9rem;line-height:1.55}
+  select.t-input{appearance:auto}
+
+  .ioc .t-textarea{min-height:110px}
+  .ioc-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .ioc .tbl-wrap{margin-top:14px}
+  .ioc-val{font-family:var(--mono);font-size:.85rem;word-break:break-all}
+  .ioc-note{font-size:.78rem;color:var(--text2);line-height:1.5}
+  .verdict{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.75rem;font-weight:600;font-family:var(--mono);background:rgba(var(--text2-rgb),.16);color:var(--text2)}
+  .verdict.v-bad{background:rgba(var(--red-rgb),.16);color:var(--red)}
+  .verdict.v-warn{background:rgba(var(--orange-rgb),.16);color:var(--orange)}
+  .verdict.v-ok{background:rgba(var(--green-rgb),.16);color:var(--green)}
+  .src-row{margin:2px 0;line-height:1.5}
+  .src{display:inline-block;font-size:.72rem;font-family:var(--mono);padding:1px 8px;border-radius:5px;background:rgba(var(--text2-rgb),.14);color:var(--text2);white-space:nowrap}
+  .src-malicious{background:rgba(var(--red-rgb),.16);color:var(--red)}
+  .src-suspicious{background:rgba(var(--orange-rgb),.16);color:var(--orange)}
+  .src-clean{background:rgba(var(--green-rgb),.16);color:var(--green)}
+  .src-row a{text-decoration:none}
+  .piv{display:flex;flex-wrap:wrap;gap:6px}
+  @media(max-width:720px){.modal-ov{padding-top:2vh}}
 </style>
 </head>
 <body>
@@ -374,25 +423,168 @@ function copyText(text){
   if(navigator.clipboard){navigator.clipboard.writeText(text).then(showCopied).catch(function(){})}
 }
 
+// ===== INTEGRATIONS (ajustes guardados solo en este navegador) =====
+var INT_KEY = 'soc-integrations';
+var INT_DEFAULT = {apiBase:'',token:'',wazuhUrl:'',wazuhStyle:'new',splunkUrl:'',kibanaUrl:''};
+
+function intLoad(){
+  try{return Object.assign({},INT_DEFAULT,JSON.parse(localStorage.getItem(INT_KEY)||'{}'))}
+  catch(x){return Object.assign({},INT_DEFAULT)}
+}
+function intSave(o){
+  try{localStorage.setItem(INT_KEY,JSON.stringify(o))}catch(x){}
+  window.dispatchEvent(new CustomEvent('soc-int-changed'));
+}
+function useIntegrations(){
+  var st=React.useState(intLoad),s=st[0],set=st[1];
+  React.useEffect(function(){
+    function h(){set(intLoad())}
+    window.addEventListener('soc-int-changed',h);
+    return function(){window.removeEventListener('soc-int-changed',h)};
+  },[]);
+  return s;
+}
+function openSettings(){window.dispatchEvent(new CustomEvent('soc-open-settings'))}
+function isHttpUrl(u){return /^https?:\/\/[^\s]+$/i.test(u||'')}
+function cleanBase(u){return String(u||'').trim().replace(/\/+$/,'')}
+
+// Llamada a la API de N3KØP (el token viaja solo en la cabecera Authorization)
+function apiCall(path,opts){
+  opts=opts||{};
+  var s=opts.settings||intLoad();
+  if(!isHttpUrl(s.apiBase))return Promise.reject(new Error('Configurá la URL de la API en ⚙ Integraciones'));
+  var headers={};
+  if(opts.body)headers['content-type']='application/json';
+  if(opts.auth!==false){
+    if(!s.token)return Promise.reject(new Error('Falta el token en ⚙ Integraciones'));
+    headers.authorization='Bearer '+s.token;
+  }
+  return fetch(cleanBase(s.apiBase)+path,{
+    method:opts.method||'GET',headers:headers,
+    body:opts.body?JSON.stringify(opts.body):undefined
+  }).then(function(r){
+    return r.json().catch(function(){return {}}).then(function(j){
+      if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+      return j;
+    });
+  },function(){throw new Error('No se pudo conectar con la API. Revisá la URL y que el servidor esté activo.')});
+}
+
+// ----- deep links a tu SIEM -----
+var CHUNK_LANGS = {kql:1,spl:1,esql:1,dql:1,sigma:1,yaml:1,xml:1};
+var SIEM_OF = {dql:'Wazuh',spl:'Splunk',esql:'Kibana'};
+var COMMENT_RE = /^\s*(\/\/|#)/;
+
+function risonStr(s){return "'"+String(s).replace(/!/g,'!!').replace(/'/g,"!'")+"'"}
+function siemBase(lang,s){
+  var u = lang==='dql'?s.wazuhUrl : lang==='spl'?s.splunkUrl : lang==='esql'?s.kibanaUrl : '';
+  return isHttpUrl(u)?cleanBase(u):'';
+}
+function siemLink(lang,q,s){
+  var b=siemBase(lang,s);
+  if(!b||!q)return null;
+  var t='(filters:!(),time:(from:now-24h,to:now))';
+  if(lang==='dql'){
+    // Wazuh Dashboard 4.4+ (data-explorer) o versiones anteriores (app/discover)
+    return s.wazuhStyle==='old'
+      ? b+'/app/discover#/?_g='+t+'&_a=(columns:!(_source),query:(language:kuery,query:'+encodeURIComponent(risonStr(q))+'))'
+      : b+'/app/data-explorer/discover#?_g='+t+'&_q=(filters:!(),query:(language:kuery,query:'+encodeURIComponent(risonStr(q))+'))';
+  }
+  if(lang==='spl'){
+    return b+'/en-US/app/search/search?q='+encodeURIComponent(/^\s*\|/.test(q)?q:'search '+q)+'&earliest=-24h&latest=now';
+  }
+  if(lang==='esql'){
+    return b+'/app/discover#/?_g='+t+'&_a=(query:(esql:'+encodeURIComponent(risonStr(q))+'))';
+  }
+  return null;
+}
+function splitChunks(lines){
+  var out=[],cur=[];
+  lines.forEach(function(l){
+    if(l.trim()===''){if(cur.length){out.push(cur);cur=[]}}
+    else cur.push(l);
+  });
+  if(cur.length)out.push(cur);
+  return out;
+}
+function chunkQuery(lang,chunk){
+  return chunk.filter(function(l){return !COMMENT_RE.test(l)}).join(lang==='dql'?' ':'\n').trim();
+}
+
+// ----- IOCs -----
+function defang(v){
+  return String(v).replace(/^http/i,'hxxp').replace(/\./g,'[.]');
+}
+function iocKind(raw){
+  var v=String(raw).trim().replace(/^hxxp/i,'http').replace(/\[\.\]|\(\.\)|\[dot\]/gi,'.').replace(/\[:\]/g,':');
+  if(/^(\d{1,3}\.){3}\d{1,3}$/.test(v)&&v.split('.').every(function(n){return +n<=255}))return {v:v,t:'ip'};
+  if(/^([a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(v))return {v:v.toLowerCase(),t:'hash'};
+  if(/^https?:\/\/[^\s]+$/i.test(v))return {v:v,t:'url'};
+  if(/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(v))return {v:v.toLowerCase(),t:'domain'};
+  return {v:String(raw).trim(),t:null};
+}
+function pivotLinks(k){
+  var q=encodeURIComponent(k.v),out=[];
+  if(k.t==='ip'){
+    out.push(['VirusTotal','https://www.virustotal.com/gui/ip-address/'+q],['AbuseIPDB','https://www.abuseipdb.com/check/'+q],
+             ['OTX','https://otx.alienvault.com/indicator/ip/'+q],['Shodan','https://www.shodan.io/host/'+q]);
+  }else if(k.t==='domain'){
+    out.push(['VirusTotal','https://www.virustotal.com/gui/domain/'+q],['OTX','https://otx.alienvault.com/indicator/domain/'+q],
+             ['urlscan','https://urlscan.io/search/#domain%3A'+q]);
+  }else if(k.t==='url'){
+    var id=btoa(unescape(encodeURIComponent(k.v))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    out.push(['VirusTotal','https://www.virustotal.com/gui/url/'+id],['OTX','https://otx.alienvault.com/indicator/url/'+q]);
+  }else if(k.t==='hash'){
+    out.push(['VirusTotal','https://www.virustotal.com/gui/file/'+q],['OTX','https://otx.alienvault.com/indicator/file/'+q]);
+    if(k.v.length===64)out.push(['MalwareBazaar','https://bazaar.abuse.ch/sample/'+q+'/']);
+  }
+  return out;
+}
+var VERDICT_ES = {malicious:'Malicioso',suspicious:'Sospechoso',clean:'Limpio',unknown:'Sin datos',skipped:'IP privada',invalid:'Inválido',error:'Error',not_configured:'Sin clave',local:'Solo links'};
+var VERDICT_CLS = {malicious:'v-bad',suspicious:'v-warn',clean:'v-ok'};
+var SEV_OF = {malicious:'high',suspicious:'medium'};
+
 // ===== COMPONENTS =====
 function CodeBlock(p){
+  var s=useIntegrations();
   var lines = p.lines || [];
   var txt = lines.join('\n');
+  var lang = p.lang || 'shell';
 
   function renderLine(l){
     return l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
       .replace(/&lt;span class="(cm|kw|fn|str|num)"&gt;(.*?)&lt;\/span&gt;/g,'<span class="$1">$2</span>');
   }
 
-  var html = lines.map(renderLine).join('\n');
+  var siem = SIEM_OF[lang];
+  var header = e('div',{className:'code-hdr'},
+    e('span',{className:'lang'},lang),
+    siem&&!siemBase(lang,s)?e('button',{className:'hdr-link',onClick:openSettings,title:'Configurá tu '+siem+' para abrir cada query directo ahí'},'⚙️ Abrir en '+siem):null,
+    e('button',{className:'copy-btn',onClick:function(){copyText(txt)}},'⎘ copiar')
+  );
 
-  return e('div',{className:'code-block'},
-    e('div',{className:'code-hdr'},
-      e('span',{className:'lang'},p.lang||'shell'),
-      e('button',{className:'copy-btn',onClick:function(){copyText(txt)}},'⎘ copiar')
-    ),
+  // Lenguajes de queries y reglas: se separan en bloques por línea en blanco, cada uno con su propio "copiar" y, si hay SIEM, "abrir".
+  if(CHUNK_LANGS[lang]){
+    return e('div',{className:'code-block'},header,
+      e('div',{className:'code-body chunks'},
+        splitChunks(lines).map(function(ch,i){
+          var hasQuery=ch.some(function(l){return !COMMENT_RE.test(l)});
+          var link=siem&&hasQuery?siemLink(lang,chunkQuery(lang,ch),s):null;
+          return e('div',{className:'qchunk',key:i},
+            hasQuery?e('div',{className:'qactions'},
+              link?e('a',{className:'qbtn qbtn-go',href:link,target:'_blank',rel:'noopener noreferrer'},'Abrir en '+siem+' ↗'):null,
+              e('button',{className:'qbtn',onClick:function(){copyText(ch.join('\n'))},title:'Copiar solo este bloque','aria-label':'Copiar este bloque'},'⎘')
+            ):null,
+            e('code',{dangerouslySetInnerHTML:{__html:ch.map(renderLine).join('\n')}})
+          );
+        })
+      )
+    );
+  }
+
+  return e('div',{className:'code-block'},header,
     e('div',{className:'code-body'},
-      e('code',{dangerouslySetInnerHTML:{__html:html}})
+      e('code',{dangerouslySetInnerHTML:{__html:lines.map(renderLine).join('\n')}})
     )
   );
 }
@@ -769,7 +961,7 @@ var FILTERS = [
   {id:'network',label:'NETWORK',sections:['network','queries']},
   {id:'playbooks',label:'PLAYBOOKS',sections:['containment','playbooks']},
   {id:'mitre',label:'MITRE',sections:['mitre']},
-  {id:'tools',label:'TOOLS',sections:['forensics','malware','tools','cheat','cve-calc','hash-verify','sigma']},
+  {id:'tools',label:'TOOLS',sections:['forensics','malware','tools','cheat','cve-calc','hash-verify','ioc-enrich','sigma']},
   {id:'cloud',label:'CLOUD',sections:['cloud']},
   {id:'email',label:'EMAIL',sections:['email-sec']}
 ];
@@ -841,6 +1033,194 @@ function findExternalRefs(query){
 var HERO_ICON = '<svg viewBox="0 0 114 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="N3K\u00D8P"><defs><linearGradient id="nkc" x1="0" y1="7" x2="0" y2="125" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--lg-c1)"/><stop offset="1" style="stop-color:var(--lg-c2)"/></linearGradient><linearGradient id="nkw" x1="0" y1="7" x2="0" y2="125" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--lg-w2)"/><stop offset="1" style="stop-color:var(--lg-w1)"/></linearGradient></defs><path d="M6.5 7L6.5 124.5L38.5 100L38.5 84.5L28.3 76.8L28.3 95L17.6 102.2L17.6 29.8L74.2 72.8L74.2 59.3Z" fill="url(#nkc)"/><path d="M6.5 7L6.5 124.5L38.5 100L38.5 84.5L28.3 76.8L28.3 95L17.6 102.2L17.6 29.8L74.2 72.8L74.2 59.3Z" fill="url(#nkw)" transform="rotate(180 57 66)"/></svg>';
 
 // ===== RENDER CONTENT =====
+function IntegrationsModal(p){
+  var cur=intLoad();
+  var _a=React.useState(cur),f=_a[0],setF=_a[1];
+  var _b=React.useState(''),err=_b[0],setErr=_b[1];
+  var _c=React.useState(null),health=_c[0],setHealth=_c[1];
+  var _d=React.useState(false),testing=_d[0],setTesting=_d[1];
+  var first=React.useRef(null);
+
+  React.useEffect(function(){
+    if(first.current)first.current.focus();
+    function onKey(ev){if(ev.key==='Escape')p.onClose()}
+    document.addEventListener('keydown',onKey);
+    var prev=document.body.style.overflow;document.body.style.overflow='hidden';
+    return function(){document.removeEventListener('keydown',onKey);document.body.style.overflow=prev};
+  },[]);
+
+  function set(k,v){var n=Object.assign({},f);n[k]=v;setF(n)}
+  function validate(){
+    var bad=['apiBase','wazuhUrl','splunkUrl','kibanaUrl'].filter(function(k){return f[k].trim()&&!isHttpUrl(f[k].trim())});
+    return bad.length?'Las URLs deben empezar con http:// o https://':'';
+  }
+  function save(){
+    var m=validate();if(m){setErr(m);return}
+    intSave(Object.assign({},f,{apiBase:cleanBase(f.apiBase),wazuhUrl:cleanBase(f.wazuhUrl),splunkUrl:cleanBase(f.splunkUrl),kibanaUrl:cleanBase(f.kibanaUrl),token:f.token.trim()}));
+    p.onClose();
+  }
+  function clearAll(){intSave(Object.assign({},INT_DEFAULT));setF(Object.assign({},INT_DEFAULT));setHealth(null);setErr('')}
+  function test(){
+    var m=validate();if(m){setErr(m);return}
+    // se prueba con lo que está escrito en el formulario, sin guardarlo todavía
+    setTesting(true);setErr('');setHealth(null);
+    apiCall('/api/health',{auth:false,settings:{apiBase:cleanBase(f.apiBase),token:f.token.trim()}})
+      .then(function(h){setHealth(h)}).catch(function(x){setErr(x.message)}).then(function(){setTesting(false)});
+  }
+  function field(label,key,ph,opts){
+    opts=opts||{};
+    return e('label',{className:'int-field'},
+      e('span',{className:'int-lbl'},label),
+      e('input',{ref:opts.first?first:null,type:opts.secret?'password':'text',className:'t-input',placeholder:ph,value:f[key],
+        autoComplete:'off',spellCheck:false,onChange:function(ev){set(key,ev.target.value)}}),
+      opts.hint?e('span',{className:'int-hint'},opts.hint):null);
+  }
+  var PROV={virustotal:'VirusTotal',abuseipdb:'AbuseIPDB',otx:'OTX',webhook:'Webhook',thehive:'TheHive'};
+
+  return e('div',{className:'modal-ov',onMouseDown:function(ev){if(ev.target===ev.currentTarget)p.onClose()}},
+    e('div',{className:'modal',role:'dialog','aria-modal':'true','aria-labelledby':'int-title'},
+      e('div',{className:'modal-hdr'},
+        e('h2',{id:'int-title'},'⚙️ Integraciones'),
+        e('button',{className:'tb-btn',onClick:p.onClose,'aria-label':'Cerrar'},'✕')
+      ),
+      e('div',{className:'modal-body'},
+        e('p',{className:'int-note'},'Estos ajustes se guardan solo en este navegador. Las claves de VirusTotal, AbuseIPDB, OTX, el webhook y TheHive viven en el servidor de la API, nunca acá.'),
+        e('div',{className:'int-grp'},'API de N3KØP'),
+        field('URL de la API','apiBase','https://tu-api.onrender.com',{first:true}),
+        field('Token','token','El APP_TOKEN que configuraste en el servidor',{secret:true}),
+        e('div',{className:'int-row'},
+          e('button',{className:'t-btn',onClick:test,disabled:testing||!f.apiBase.trim()},testing?'Probando…':'Probar conexión'),
+          health?e('span',{className:'int-ok'},'✓ Conectado · '+Object.keys(PROV).map(function(k){return PROV[k]+(health.providers[k]?' ✓':' –')}).join(' · ')):null
+        ),
+        e('div',{className:'int-grp'},'Abrir queries en tu SIEM'),
+        field('Wazuh Dashboard','wazuhUrl','https://wazuh.tu-red.local',{hint:'Para las queries DQL'}),
+        e('label',{className:'int-field'},
+          e('span',{className:'int-lbl'},'Versión de Wazuh'),
+          e('select',{className:'t-input',value:f.wazuhStyle,onChange:function(ev){set('wazuhStyle',ev.target.value)}},
+            e('option',{value:'new'},'4.4 o superior'),
+            e('option',{value:'old'},'Anterior a 4.4'))),
+        field('Splunk','splunkUrl','https://splunk.tu-red.local:8000',{hint:'Para las queries SPL'}),
+        field('Kibana','kibanaUrl','https://kibana.tu-red.local:5601',{hint:'Para las queries ES|QL (Kibana 8.11 o superior)'}),
+        err?e('div',{className:'int-err',role:'alert'},err):null
+      ),
+      e('div',{className:'modal-ftr'},
+        e('button',{className:'tb-btn',onClick:clearAll},'Borrar todo'),
+        e('span',{style:{flex:1}}),
+        e('button',{className:'tb-btn',onClick:p.onClose},'Cancelar'),
+        e('button',{className:'t-btn',onClick:save},'Guardar')
+      )
+    )
+  );
+}
+
+function IocEnrichment(){
+  var s=useIntegrations();
+  var _a=React.useState(''),text=_a[0],setText=_a[1];
+  var _b=React.useState(null),res=_b[0],setRes=_b[1];
+  var _c=React.useState(false),busy=_c[0],setBusy=_c[1];
+  var _d=React.useState(''),err=_d[0],setErr=_d[1];
+  var _e2=React.useState(null),msg=_e2[0],setMsg=_e2[1];
+  var _f=React.useState(null),prov=_f[0],setProv=_f[1];
+  var configured=isHttpUrl(s.apiBase)&&!!s.token;
+
+  React.useEffect(function(){
+    setProv(null);
+    if(!isHttpUrl(s.apiBase))return;
+    var alive=true;
+    apiCall('/api/health',{auth:false}).then(function(h){if(alive)setProv(h.providers)}).catch(function(){});
+    return function(){alive=false};
+  },[s.apiBase]);
+
+  function parse(){
+    var seen={},out=[];
+    text.split(/[\s,;]+/).forEach(function(x){x=x.trim();if(x&&!seen[x]){seen[x]=1;out.push(x)}});
+    return out;
+  }
+  function analyze(){
+    var list=parse();setMsg(null);setErr('');
+    if(!list.length){setErr('Pegá al menos un indicador.');return}
+    if(list.length>10){setErr('Máximo 10 indicadores por consulta ('+list.length+' pegados).');return}
+    if(!configured){
+      setRes(list.map(function(x){var k=iocKind(x);return {indicator:k.v,type:k.t,status:k.t?'local':'invalid',sources:[],error:k.t?undefined:'No se reconoce como IP, dominio, URL ni hash'}}));
+      return;
+    }
+    setBusy(true);
+    apiCall('/api/enrich',{method:'POST',body:{indicators:list}})
+      .then(function(j){setRes(j.results)})
+      .catch(function(x){setErr(x.message)})
+      .then(function(){setBusy(false)});
+  }
+  var api=res&&res.some(function(r){return r.status!=='local'&&r.status!=='invalid'||r.sources.length});
+  function counts(){
+    var m=0,w=0;(res||[]).forEach(function(r){if(r.status==='malicious')m++;else if(r.status==='suspicious')w++});return {m:m,w:w};
+  }
+  function summary(){
+    var c=counts();
+    var lines=(res||[]).map(function(r){
+      var src=r.sources.filter(function(x){return x.status!=='not_configured'}).map(function(x){return x.source+': '+x.summary}).join('; ');
+      return '- '+defang(r.indicator)+(r.type?' ['+r.type+']':'')+' → '+VERDICT_ES[r.status]+(src?' ('+src+')':'')+(r.note?' ('+r.note+')':'');
+    });
+    return {head:'IOCs analizados: '+res.length+' ('+c.m+' maliciosos, '+c.w+' sospechosos)',text:lines.join('\n')};
+  }
+  function worst(){var c=counts();return c.m?'high':c.w?'medium':'info'}
+  function act(fn,okMsg){
+    setMsg(null);
+    fn().then(function(){setMsg({ok:true,t:okMsg})}).catch(function(x){setMsg({ok:false,t:x.message})});
+  }
+  function notify(){
+    var sm=summary();
+    act(function(){return apiCall('/api/notify',{method:'POST',body:{title:sm.head,text:sm.text,severity:worst(),link:location.href.split('#')[0]+'#ioc-enrich'}})},'Notificación enviada.');
+  }
+  function thehive(){
+    var sm=summary();
+    var obs=res.filter(function(r){return r.type&&r.status!=='skipped'&&r.status!=='invalid'}).map(function(r){return {value:r.indicator,message:VERDICT_ES[r.status]}});
+    var sev=worst()==='info'?'low':worst();
+    act(function(){return apiCall('/api/tickets/thehive',{method:'POST',body:{title:sm.head,description:sm.text,severity:sev,tags:['ioc'],observables:obs}})},'Alerta creada en TheHive.');
+  }
+
+  function pill(st){return e('span',{className:'verdict '+(VERDICT_CLS[st]||'v-na')},VERDICT_ES[st]||st)}
+
+  return e('div',{className:'ioc'},
+    !configured?e('div',{className:'int-banner'},
+      e('span',null,'Para consultar VirusTotal, AbuseIPDB y OTX desde acá, conectá tu API. Sin conexión igual podés generar los links para investigar cada indicador.'),
+      e('button',{className:'t-btn',onClick:openSettings},'⚙️ Configurar')
+    ):null,
+    e('label',{className:'int-lbl',htmlFor:'ioc-input'},'Indicadores (uno por línea, hasta 10)'),
+    e('textarea',{id:'ioc-input',className:'t-textarea',rows:5,spellCheck:false,value:text,
+      placeholder:'8.8.8.8\nhxxps://evil[.]example/login\nexample.com\n44d88612fea8a8f36de82e1278abb02f',
+      onChange:function(ev){setText(ev.target.value)}}),
+    e('div',{className:'ioc-actions'},
+      e('button',{className:'t-btn',onClick:analyze,disabled:busy},busy?'Consultando…':configured?'Consultar':'Generar links'),
+      e('button',{className:'tb-btn',onClick:function(){setText('');setRes(null);setErr('');setMsg(null)}},'Limpiar')
+    ),
+    err?e('div',{className:'int-err',role:'alert'},err):null,
+    res?e('div',{className:'tbl-wrap'},e('table',null,
+      e('thead',null,e('tr',null,['Indicador','Veredicto','Fuentes','Investigar'].map(function(h){return e('th',{key:h},h)}))),
+      e('tbody',null,res.map(function(r,i){
+        var k=r.type?{v:r.indicator,t:r.type}:{v:r.indicator,t:null};
+        return e('tr',{key:i},
+          e('td',null,e('code',{className:'ioc-val'},r.indicator),r.type?e('span',{className:'tag t-b',style:{marginLeft:8}},r.type+(r.algo?' '+r.algo:'')):null),
+          e('td',null,pill(r.status),r.error?e('div',{className:'ioc-note'},r.error):null,r.note?e('div',{className:'ioc-note'},r.note):null),
+          e('td',null,r.sources.length?r.sources.map(function(x,j){
+            var chip=e('span',{className:'src src-'+x.status,title:x.summary},x.source,' · ',VERDICT_ES[x.status]||x.status);
+            return e('div',{key:j,className:'src-row'},x.link?e('a',{href:x.link,target:'_blank',rel:'noopener noreferrer'},chip):chip,
+              x.status!=='not_configured'?e('span',{className:'ioc-note'},' '+x.summary):null);
+          }):e('span',{className:'ioc-note'},'—')),
+          e('td',null,e('div',{className:'piv'},pivotLinks(k).map(function(l,j){
+            return e('a',{key:j,href:l[1],target:'_blank',rel:'noopener noreferrer',className:'qbtn'},l[0]+' ↗')
+          })))
+        );
+      }))
+    )):null,
+    res&&api?e('div',{className:'ioc-actions'},
+      e('button',{className:'tb-btn',onClick:function(){var sm=summary();copyText(sm.head+'\n'+sm.text)}},'⎘ Copiar resumen (defanged)'),
+      e('button',{className:'tb-btn',onClick:notify,disabled:!configured||(prov&&!prov.webhook),title:prov&&!prov.webhook?'El servidor no tiene WEBHOOK_URL':'Enviar al webhook (Slack, Teams u otro)'},'📣 Notificar'),
+      e('button',{className:'tb-btn',onClick:thehive,disabled:!configured||(prov&&!prov.thehive),title:prov&&!prov.thehive?'El servidor no tiene TheHive configurado':'Crear una alerta en TheHive'},'🗂️ Crear alerta en TheHive')
+    ):null,
+    msg?e('div',{className:msg.ok?'int-ok':'int-err',role:'status'},msg.t):null
+  );
+}
+
 function renderBlock(block,mitreMatrix){
   switch(block.type){
     case 'table': return e(TableView,{h:block.h,r:block.r});
@@ -852,6 +1232,7 @@ function renderBlock(block,mitreMatrix){
     case 'mitre': return e(MitreMatrix,{tactics:mitreMatrix});
     case 'cve-calculator': return e(CVECalculator,null);
     case 'hash-verifier': return e(HashVerifier,null);
+    case 'ioc-enrichment': return e(IocEnrichment,null);
     case 'image': return e('div',{className:'img-wrap',style:{margin:'16px 0'}},
       e('a',{href:block.src,target:'_blank',rel:'noopener'},
         e('img',{src:block.src,alt:block.alt||'',loading:'lazy',style:{maxWidth:'100%',borderRadius:'var(--r)',border:'1px solid var(--bd)',cursor:'zoom-in'}})
@@ -893,6 +1274,7 @@ function App(){
     return o;
   }),toggled=_t[0],setToggled=_t[1];
   var _g=React.useState(null),activeId=_g[0],setActiveId=_g[1];
+  var _si=React.useState(false),showInt=_si[0],setShowInt=_si[1];
   var _th=React.useState(function(){return document.documentElement.getAttribute('data-theme')||'dark'}),theme=_th[0],setTheme=_th[1];
   function toggleTheme(){
     var n=theme==='light'?'dark':'light';
@@ -964,6 +1346,26 @@ function App(){
     return function(){obs.disconnect()};
   },[filteredSections]);
 
+  // si cambia el #sección de la URL con la página abierta, se abre y se baja a esa sección
+  React.useEffect(function(){
+    function onHash(){
+      var id=(location.hash||'').slice(1);
+      if(!id)return;
+      setToggled(function(t){var n=Object.assign({},t);n[id]=true;return n});
+      pendingScroll.current=id;
+      setActiveId(id);
+    }
+    window.addEventListener('hashchange',onHash);
+    return function(){window.removeEventListener('hashchange',onHash)};
+  },[]);
+
+  // cualquier componente puede pedir abrir los ajustes de integraciones
+  React.useEffect(function(){
+    function open(){setShowInt(true)}
+    window.addEventListener('soc-open-settings',open);
+    return function(){window.removeEventListener('soc-open-settings',open)};
+  },[]);
+
   // "/" focuses the search box
   React.useEffect(function(){
     function onKey(ev){
@@ -1032,6 +1434,7 @@ function App(){
   search?e('a',{className:'g-btn show',href:'https://www.google.com/search?q=SOC+'+encodeURIComponent(search),target:'_blank',rel:'noopener',title:'Buscar en Google'},'G'):null,
           e('kbd',{className:'kbd'},'/')
         ),
+        e('button',{className:'icon-btn',onClick:openSettings,'aria-label':'Integraciones',title:'Integraciones'},'\u2699\uFE0F'),
         e('button',{className:'icon-btn',onClick:toggleTheme,'aria-label':theme==='light'?'Cambiar a tema oscuro':'Cambiar a tema claro',title:theme==='light'?'Tema oscuro':'Tema claro'},theme==='light'?'\uD83C\uDF19':'\u2600\uFE0F')
       ),
       e('div',{className:'wrap chips',role:'tablist','aria-label':'Categor\u00EDas'},
@@ -1085,7 +1488,8 @@ function App(){
           )
           :null
       )
-    )
+    ),
+    showInt?e(IntegrationsModal,{key:'int',onClose:function(){setShowInt(false)}}):null
 ];
 }
 
