@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/buscar-s%C3%AD-66bb6a?style=flat-square" alt="search"/>
   <img src="https://img.shields.io/badge/stack-React%2018-42a5f5?style=flat-square" alt="react"/>
   <img src="https://img.shields.io/badge/herramientas-2-ffa726?style=flat-square" alt="tools"/>
-  <img src="https://img.shields.io/badge/secciones-24-66bb6a?style=flat-square" alt="sections"/>
+  <img src="https://img.shields.io/badge/secciones-25-66bb6a?style=flat-square" alt="sections"/>
   <img src="https://img.shields.io/badge/mindmaps-4-ab47bc?style=flat-square" alt="mindmaps"/>
 </p>
 
@@ -62,6 +62,11 @@
 | ☁️ **Cloud & Entra ID Monitoring** | MFA bombing, consent grants, device code phishing con queries KQL |
 | 📧 **Email Forensics** | Análisis de cabeceras, SPF/DKIM/DMARC, detección de phishing paso a paso |
 | 📝 **Sigma Rules** | Escribí detecciones portables y traducilas a KQL / SPL / ESQL |
+| 🛰️ **Enriquecimiento de IOCs** | Pegá IPs, dominios, URLs o hashes y consultá VirusTotal, AbuseIPDB y OTX en un solo paso, con veredicto, links de pivoteo y resumen *defanged* para copiar |
+| 🔗 **Abrir queries en tu SIEM** | Cada query se copia por separado y se abre directo en Wazuh, Splunk o Kibana con tus URLs |
+| 🐺 **Queries y reglas para Wazuh** | Filtros DQL para Discover y reglas propias para `local_rules.xml` |
+| 🔔 **Alertas y tickets** | Mandá IOCs a Slack, Teams o un webhook, o creá una alerta en TheHive 5 |
+| 🔌 **API del contenido** | La guía como JSON: `/api/content`, `/api/search` (ver [docs/API.md](docs/API.md)) |
 | 🌗 **Tema claro y oscuro** | Respeta el tema del sistema, con botón para cambiarlo y recuerda tu elección. Contraste revisado en ambos |
 | 🧭 **Índice lateral y secciones colapsables** | Menú fijo agrupado por tema que marca la sección que estás leyendo. Cada sección se abre y se cierra; los links con `#sección` abren directo en ella |
 | ⌨️ **Atajos de teclado** | `/` o `Ctrl/⌘ + K` para buscar sin tocar el mouse |
@@ -80,7 +85,7 @@
 
 ## 📋 Secciones
 
-Las **24 secciones** cubren el espectro completo de SOC Analytics:
+Las **25 secciones** cubren el espectro completo de SOC Analytics:
 
 |  | Sección | Contenido |
 |---|---|---|
@@ -93,7 +98,8 @@ Las **24 secciones** cubren el espectro completo de SOC Analytics:
 | 🐧 | **Forense Linux** | ps, ss, find, journalctl, auditd |
 | 📝 | **Logs Linux** | auth.log, syslog, audit.log |
 | 🌐 | **Análisis de Red** | Beaconing, DGA, Data Exfil, DNS Tunneling |
-| ⚡ | **Queries SIEM** | KQL (Sentinel), SPL (Splunk), ESQL (Elastic) |
+| ⚡ | **Queries SIEM** | KQL (Sentinel), SPL (Splunk), ESQL (Elastic), DQL y reglas (Wazuh) |
+| 🛰️ | **Enriquecimiento de IOCs** | Consulta VirusTotal, AbuseIPDB y OTX; requiere la API opcional |
 | ⛔ | **Contención Rápida** | Ransomware, C2, cuenta comprometida, phishing |
 | 📋 | **Playbooks** | Phishing y ransomware paso a paso |
 | 🎯 | **MITRE ATT&CK** | Tácticas rápidas, top 10 técnicas + matriz navegable |
@@ -124,10 +130,11 @@ Las **24 secciones** cubren el espectro completo de SOC Analytics:
 │  Deploy│  Render (auto-deploy)         │
 │  Fonts │  Inter + JetBrains Mono       │
 │  Tema  │  CSS variables, claro/oscuro  │
+│  API   │  Node sin dependencias (opc.) │
 └───────────────────────────────────────┘
 ```
 
-**Sin framework CSS, sin build step, sin backend.**
+**Sin framework CSS y sin build step. El backend es opcional** y solo hace falta para el enriquecimiento de IOCs, las notificaciones y TheHive.
 
 <br>
 
@@ -159,15 +166,21 @@ soc-guide/
 ├── index.html              # App React 18 completa (sin bundler + herramientas interactivas)
 ├── favicon.svg             # Ícono N3KØP
 ├── brand/                  # Logo N3KØP en SVG (fondo oscuro y claro)
-├── docs/                   # Capturas para el README
+├── docs/                   # Capturas para el README y API.md
 ├── assets/                 # Mapas mentales de threat hunting (SBousseaden)
 ├── data/
-│   └── sections.json       # Contenido estructurado de 24 secciones
+│   └── sections.json       # Contenido estructurado de 25 secciones
 ├── scripts/
 │   ├── auto-commit.sh      # Auto-commit con timestamp
 │   ├── sync-mitre.js       # Sincronización MITRE ATT&CK
 │   └── update-all.sh       # Actualización completa
+├── server/                 # API opcional de integraciones (Node, sin dependencias)
+│   ├── index.js            # Servidor HTTP y rutas
+│   ├── example.env         # Variables de entorno de ejemplo
+│   └── test/               # Tests con APIs simuladas
+├── package.json            # npm start / npm test
 ├── render.yaml             # Config Render static site
+├── render.api.yaml         # Blueprint Render de la API
 └── README.md
 ```
 
@@ -175,12 +188,26 @@ soc-guide/
 
 ## 🧮 Herramientas interactivas
 
-Dos herramientas integradas como secciones dinámicas con React:
+Tres herramientas integradas como secciones dinámicas con React:
 
 | Herramienta | Cómo funciona |
 |---|---|
 | **Calculadora CVSS v3.1** | Seleccioná métricas (AV, AC, PR, UI, S, C, I, A) con pills interactivos, o pegá un vector string completo. También podés **buscar un CVE-ID real** (ej: `CVE-2024-21626`) que consulta la API pública de NVD y auto-completa las métricas. Score, severidad, vector, impacto y explotabilidad se actualizan en vivo con barra visual. |
+| **Enriquecimiento de IOCs** | Pegá hasta 10 indicadores (acepta formato *defanged*). La API consulta VirusTotal, AbuseIPDB y OTX con claves guardadas en el servidor, descarta IPs privadas y devuelve un veredicto por indicador. Requiere la API (ver Integraciones). |
 | **Verificador de Hashes** | Calculá el hash de un texto o archivo usando MD5 (nativo, sin librerías) o SHA-1 / SHA-256 / SHA-384 / SHA-512 (Web Crypto API). Seleccioná múltiples algoritmos a la vez. Podés pegar un hash conocido y ver si coincide. |
+
+## 🔌 Integraciones
+
+La guía sigue funcionando sin backend. Para sumar enriquecimiento, notificaciones y TheHive hay una API opcional en `server/`:
+
+```bash
+APP_TOKEN=$(openssl rand -hex 32) VT_API_KEY=... ALLOW_LOCALHOST=1 node server/index.js
+npm test   # 16 tests, sin red ni claves
+```
+
+Después, en la guía abrí **⚙️ Integraciones**, pegá la URL de la API y el token. Ahí mismo cargás las URLs de tu Wazuh, Splunk o Kibana para abrir las queries con un clic (esto no necesita la API).
+
+Endpoints, ejemplos, variables de entorno, seguridad y despliegue en Render: **[docs/API.md](docs/API.md)**.
 
 ## 🗺️ Mapas mentales visuales
 

@@ -1201,13 +1201,13 @@
       "icon": "⚡",
       "title": "Queries Útiles",
       "badge": "KQL / SPL / ESQL",
-      "desc": "Queries listos para copiar y pegar en Sentinel, Splunk o Elastic. Organizados por táctica de detección.",
+      "desc": "Queries listos para copiar y pegar en Sentinel, Splunk, Elastic o Wazuh. Organizados por táctica de detección.",
       "content": [
         {
           "type": "callout",
           "s": "i",
           "title": "💡 Cómo usar estas queries",
-          "body": "No ejecutes queries sin modificar — adaptá los nombres de tabla según tu data source. En Sentinel son DeviceProcessEvents/DeviceNetworkEvents. En Splunk podés tener índices como 'windows', 'endpoint', 'network'. En Elastic depende del integration."
+          "body": "No ejecutes queries sin modificar — adaptá los nombres de tabla según tu data source. En Sentinel son DeviceProcessEvents/DeviceNetworkEvents. En Splunk podés tener índices como 'windows', 'endpoint', 'network'. En Elastic depende del integration. En Wazuh, las queries DQL se corren en Discover sobre wazuh-alerts-* y los campos de Windows viven bajo data.win.*."
         },
         {
           "type": "tabs",
@@ -1325,6 +1325,99 @@
                 "FROM logs-endpoint.events.api-*",
                 "| WHERE process.name == \"lsass.exe\" AND api.name LIKE \"*OpenProcess*\"",
                 "| STAT source_host = COUNT() BY host.hostname, process.name, process.pid"
+              ]
+            },
+            {
+              "label": "Wazuh (DQL)",
+              "lang": "dql",
+              "lines": [
+                "// ── Cómo usarlas ──────────────────────────────",
+                "// Index pattern: wazuh-alerts-*  ·  Lenguaje: DQL (el predeterminado en Discover).",
+                "// Cada bloque va solo. DQL filtra; para agrupar o contar usá una visualización sobre el resultado.",
+                "// Ojo: en campos keyword los comodines distinguen mayúsculas. Si dudás, probá variantes o usá una regla (?i).",
+                "",
+                "// ── Execution ──────────────────────────────────",
+                "// Office lanza un intérprete o LOLBin (T1566 + T1204) · Sysmon evento 1",
+                "data.win.system.eventID: \"1\" and data.win.eventdata.parentImage: (*\\\\winword.exe or *\\\\excel.exe or *\\\\outlook.exe) and data.win.eventdata.image: (*\\\\powershell.exe or *\\\\cmd.exe or *\\\\rundll32.exe or *\\\\mshta.exe or *\\\\wscript.exe or *\\\\cscript.exe)",
+                "",
+                "// PowerShell con download cradle (T1059.001)",
+                "data.win.system.eventID: \"1\" and data.win.eventdata.image: *\\\\powershell.exe and data.win.eventdata.commandLine: (*DownloadString* or *Invoke-WebRequest* or *Net.WebClient*)",
+                "",
+                "// ── Credential Access ──────────────────────────",
+                "// Acceso a LSASS desde un proceso inesperado (T1003.001) · Sysmon evento 10",
+                "data.win.system.eventID: \"10\" and data.win.eventdata.targetImage: *\\\\lsass.exe and not data.win.eventdata.sourceImage: (*\\\\MsMpEng.exe or *\\\\csrss.exe or *\\\\wininit.exe)",
+                "",
+                "// Volcado de credenciales con procdump o comsvcs (T1003.001)",
+                "data.win.system.eventID: \"1\" and (data.win.eventdata.originalFileName: \"procdump.exe\" or data.win.eventdata.commandLine: *comsvcs.dll*)",
+                "",
+                "// Fallos de logon por red o RDP: base para detectar password spraying (T1110)",
+                "data.win.system.eventID: \"4625\" and data.win.eventdata.logonType: (\"3\" or \"10\")",
+                "",
+                "// ── Lateral Movement ───────────────────────────",
+                "// Logon exitoso por RDP (T1021.001)",
+                "data.win.system.eventID: \"4624\" and data.win.eventdata.logonType: \"10\"",
+                "",
+                "// Conexiones salientes al puerto 3389 desde un endpoint (T1021.001) · Sysmon evento 3",
+                "data.win.system.eventID: \"3\" and data.win.eventdata.destinationPort: \"3389\" and data.win.eventdata.initiated: \"true\"",
+                "",
+                "// ── Persistence ────────────────────────────────",
+                "// Tarea programada creada (T1053.005)",
+                "data.win.system.eventID: \"4698\" or (data.win.system.eventID: \"1\" and data.win.eventdata.image: *\\\\schtasks.exe and data.win.eventdata.commandLine: */create*)",
+                "",
+                "// ── Defense Evasion ────────────────────────────",
+                "// Registro de eventos borrado (T1070.001)",
+                "data.win.system.eventID: (\"1102\" or \"104\")",
+                "",
+                "// ── Pivotes útiles con los metadatos de Wazuh ──",
+                "// Alertas de severidad alta o crítica",
+                "rule.level >= 12",
+                "",
+                "// Todo lo que Wazuh ya mapeó a una técnica MITRE, con nivel relevante",
+                "rule.mitre.id: \"T1059.001\" and rule.level >= 10",
+                "",
+                "// Todo lo ocurrido en un agente puntual",
+                "agent.name: \"WIN-DC01\" and rule.level >= 7",
+                "",
+                "// SSH: fuerza bruta contra Linux (T1110)",
+                "rule.groups: \"sshd\" and rule.groups: \"authentication_failed\""
+              ]
+            },
+            {
+              "label": "Wazuh (reglas)",
+              "lang": "xml",
+              "lines": [
+                "<!-- Archivo: /var/ossec/etc/rules/local_rules.xml · IDs propios: 100000 a 120000 -->",
+                "<!-- Antes de reiniciar, probá cada regla con /var/ossec/bin/wazuh-logtest y recién ahí: systemctl restart wazuh-manager -->",
+                "",
+                "<group name=\"windows,sysmon,n3kop,\">",
+                "",
+                "  <!-- PowerShell con download cradle (T1059.001) -->",
+                "  <rule id=\"100100\" level=\"12\">",
+                "    <if_group>sysmon_event1</if_group>",
+                "    <field name=\"win.eventdata.image\" type=\"pcre2\">(?i)\\\\powershell\\.exe$</field>",
+                "    <field name=\"win.eventdata.commandLine\" type=\"pcre2\">(?i)(DownloadString|Invoke-WebRequest|Net\\.WebClient|Start-BitsTransfer)</field>",
+                "    <description>N3KOP: PowerShell con download cradle</description>",
+                "    <mitre><id>T1059.001</id></mitre>",
+                "  </rule>",
+                "",
+                "  <!-- Office lanza un intérprete o LOLBin (T1566.001 + T1204.002) -->",
+                "  <rule id=\"100101\" level=\"12\">",
+                "    <if_group>sysmon_event1</if_group>",
+                "    <field name=\"win.eventdata.parentImage\" type=\"pcre2\">(?i)\\\\(winword|excel|outlook)\\.exe$</field>",
+                "    <field name=\"win.eventdata.image\" type=\"pcre2\">(?i)\\\\(powershell|cmd|rundll32|mshta|wscript|cscript)\\.exe$</field>",
+                "    <description>N3KOP: Office lanza un intérprete o LOLBin</description>",
+                "    <mitre><id>T1566.001</id><id>T1204.002</id></mitre>",
+                "  </rule>",
+                "",
+                "  <!-- Password spraying: 8 fallos de logon en 2 minutos desde la misma IP (T1110.003) -->",
+                "  <rule id=\"100110\" level=\"10\" frequency=\"8\" timeframe=\"120\">",
+                "    <if_matched_sid>60122</if_matched_sid>",
+                "    <same_field>win.eventdata.ipAddress</same_field>",
+                "    <description>N3KOP: múltiples fallos de logon desde la misma IP</description>",
+                "    <mitre><id>T1110.003</id></mitre>",
+                "  </rule>",
+                "",
+                "</group>"
               ]
             },
             {
@@ -2329,6 +2422,74 @@
       "content": [
         {
           "type": "hash-verifier"
+        }
+      ]
+    },
+    {
+      "id": "ioc-enrich",
+      "icon": "🛰️",
+      "title": "Enriquecimiento de IOCs",
+      "desc": "Consultá IPs, dominios, URLs y hashes en VirusTotal, AbuseIPDB y AlienVault OTX desde un solo lugar, y mandá el resultado a Slack, Teams o TheHive.",
+      "content": [
+        {
+          "type": "callout",
+          "s": "i",
+          "title": "Cómo funciona",
+          "body": "Pegá hasta 10 indicadores, uno por línea. Acepta formato defanged (hxxp://evil[.]com). Las consultas pasan por tu API de N3KØP, que guarda las claves en el servidor. Las IPs privadas nunca se envían a servicios externos. Si todavía no conectaste la API, la herramienta genera igual los links para investigar cada indicador."
+        },
+        {
+          "type": "ioc-enrichment"
+        },
+        {
+          "type": "sub",
+          "title": "Cómo leer el veredicto"
+        },
+        {
+          "type": "table",
+          "h": [
+            "Veredicto",
+            "VirusTotal",
+            "AbuseIPDB",
+            "OTX"
+          ],
+          "r": [
+            [
+              "Malicioso",
+              "3 o más motores lo marcan",
+              "Confianza de abuso ≥ 75%",
+              "5 o más pulsos"
+            ],
+            [
+              "Sospechoso",
+              "1 o 2 motores",
+              "Confianza de abuso ≥ 25%",
+              "1 a 4 pulsos"
+            ],
+            [
+              "Limpio",
+              "Sin detecciones",
+              "Menos de 25%",
+              "Sin pulsos"
+            ],
+            [
+              "Sin datos",
+              "No figura en la base",
+              "—",
+              "No figura en la base"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "s": "w",
+          "title": "Limpio no es benigno",
+          "body": "Un indicador nuevo o poco usado puede no figurar en ninguna fuente todavía. Un veredicto limpio no descarta nada: correlacioná con tu telemetría (proxy, DNS, EDR) y con el contexto del caso."
+        },
+        {
+          "type": "callout",
+          "s": "g",
+          "title": "Privacidad",
+          "body": "Las consultas por IP, dominio o hash solo leen reportes existentes. Con URLs también se consulta el reporte ya existente: no se envía nada a escanear. Aun así, evitá pegar indicadores de casos sensibles si tu política no permite compartirlos con terceros."
         }
       ]
     },
@@ -3623,6 +3784,11 @@
           "id": "hash-verify",
           "i": "🔐",
           "l": "Hashes"
+        },
+        {
+          "id": "ioc-enrich",
+          "i": "🛰️",
+          "l": "IOCs"
         },
         {
           "id": "cheat",

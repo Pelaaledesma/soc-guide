@@ -1,0 +1,12 @@
+{
+  "name": "n3kop-soc-guide",
+  "version": "1.0.0",
+  "private": true,
+  "description": "N3KØP SOC Guide: sitio estático + API liviana (sin dependencias) para integraciones",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  }
+}
